@@ -1,43 +1,20 @@
-import { getRechargeCount } from '@/api/user'
-import { getLocalRechargeCount, setLocalRechargeCount } from '@/utils/rechargeCount'
+import { fetchAndroidApkUrl, isRunningInApp } from '@/utils/appDownload'
 
 /**
- * Deposit gate for launching real-money games.
+ * App/APK gate for launching games.
  *
  * Unlock conditions:
- * 1. A recharge count is already cached locally.
- * 2. Backend recharge count > 0 (has deposited).
- * 3. The user has transferred commission (rebate) into their balance —
- *    commission transfer unlocks games; gift/bonus balance alone does NOT.
- * 4. Otherwise the unlock (deposit) modal is shown.
+ * 1. Running inside the packaged Android APK WebView / installed App shell.
+ * 2. Otherwise preloads the configured APK URL and shows the download modal.
  */
 export function useGameUnlockGate() {
   const unlockOpen = ref(false)
   const checking = ref(false)
 
   async function ensureUnlocked(): Promise<boolean> {
-    if (getLocalRechargeCount() > 0) return true
-    if (checking.value) return false
+    if (isRunningInApp()) return true
 
-    try {
-      checking.value = true
-      const data = await getRechargeCount()
-      const count = Number(data?.rechargeCount || 0)
-      if (count > 0) {
-        setLocalRechargeCount(count)
-        return true
-      }
-      // 佣金转账过即可玩（赠送余额不算）；本地标记已解锁，避免重复请求
-      if (data?.rebateTransferred === true) {
-        setLocalRechargeCount(1)
-        return true
-      }
-    } catch {
-      // Treat an unconfirmed status as locked and prompt to deposit.
-    } finally {
-      checking.value = false
-    }
-
+    void fetchAndroidApkUrl()
     unlockOpen.value = true
     return false
   }

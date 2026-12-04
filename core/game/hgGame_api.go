@@ -6,6 +6,7 @@ import (
 	"errors"
 	"fmt"
 	"io"
+	"log"
 	"net/http"
 	"strings"
 )
@@ -128,6 +129,7 @@ func (c Client) PostJSON(path string, payload any) (APIResponse[json.RawMessage]
 	if err != nil {
 		return empty, err
 	}
+	log.Printf("[hg_game] PostJSON response path=%s status=%d body=%s", path, resp.StatusCode, string(respBody))
 	if resp.StatusCode != http.StatusOK {
 		return empty, fmt.Errorf("game api http status=%d body=%s", resp.StatusCode, string(respBody))
 	}

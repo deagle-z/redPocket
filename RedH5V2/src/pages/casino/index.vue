@@ -12,6 +12,7 @@ import PpmxSkeleton from '@/components/PpmxSkeleton.vue'
 import PpmxGameTile from '../ppmx-home/components/PpmxGameTile.vue'
 import PpmxPageChrome from '../ppmx-home/components/PpmxPageChrome.vue'
 import PpmxUnlockModal from '@/components/PpmxUnlockModal.vue'
+import { triggerAndroidApkDownload } from '@/utils/appDownload'
 
 definePage({
   name: 'casino',
@@ -294,7 +295,7 @@ async function openGame(game: PpmxGame) {
 }
 
 function onUnlockActivate() {
-  void router.push('/recharge')
+  void triggerAndroidApkDownload()
 }
 
 watch(sortMode, () => {

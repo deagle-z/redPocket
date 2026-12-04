@@ -7,9 +7,9 @@ mysql:
   slave: root:marking123@tcp(192.168.0.19:3306)/%s?charset=utf8mb4&parseTime=true
 
 redis:
-  host: 192.168.0.19:6379
-  pass: "marking123"
-  db: 3
+  host: "127.0.0.1:6379"
+  pass: ""
+  db: 4
 
 aliOss:
   baseDownloadFolder: game

@@ -6,6 +6,7 @@ import (
 	"errors"
 	"fmt"
 	"io"
+	"log"
 	"net/http"
 	"strings"
 
@@ -238,11 +239,15 @@ func (c GGRClient) postJSON(payload any, result any) error {
 	}
 	defer resp.Body.Close()
 
+	respBody, err := io.ReadAll(resp.Body)
+	if err != nil {
+		return fmt.Errorf("read ggr response: %w", err)
+	}
+	log.Printf("[ggr_game] postJSON response url=%s status=%d body=%s", c.Config.APIURL, resp.StatusCode, string(respBody))
 	if resp.StatusCode != http.StatusOK {
-		_, _ = io.Copy(io.Discard, resp.Body)
 		return fmt.Errorf("ggr api http status=%d", resp.StatusCode)
 	}
-	if err := json.NewDecoder(resp.Body).Decode(result); err != nil {
+	if err := json.Unmarshal(respBody, result); err != nil {
 		return fmt.Errorf("decode ggr response: %w", err)
 	}
 	return nil

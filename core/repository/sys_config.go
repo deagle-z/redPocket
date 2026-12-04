@@ -11,10 +11,27 @@ import (
 	"gorm.io/gorm"
 )
 
+const (
+	AppApkURLConfigKey = "app_apk_url"
+	DefaultAppApkURL   = "https://pub-93b0b439f98b49c4ba1db81844583907.r2.dev/PPMX.apk"
+	DefaultAppApkDesc  = "Android APK 下载地址"
+)
+
 // GetSysConfigByKey 根据key获取系统配置
 func GetSysConfigByKey(db *gorm.DB, key string) (result pojo.SysConfigBack, err error) {
+	key = strings.TrimSpace(key)
 	var entity pojo.SysConfig
 	db.Where("config_key = ?", key).First(&entity)
+	if entity.ID == 0 && key == AppApkURLConfigKey {
+		entity = pojo.SysConfig{
+			ConfigKey:   AppApkURLConfigKey,
+			ConfigValue: DefaultAppApkURL,
+			ConfigDesc:  DefaultAppApkDesc,
+		}
+		if createErr := db.Create(&entity).Error; createErr != nil {
+			db.Where("config_key = ?", key).First(&entity)
+		}
+	}
 	if entity.ID == 0 {
 		return result, errors.New("config_not_found")
 	}

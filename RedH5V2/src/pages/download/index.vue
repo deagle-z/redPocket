@@ -9,6 +9,11 @@ import {
   ppmxDownloadText,
 } from '../ppmx-home/pageData'
 import { usePpmxLocale } from '../ppmx-home/composables/usePpmxLocale'
+import {
+  DEFAULT_ANDROID_APK_URL,
+  fetchAndroidApkUrl,
+  triggerAndroidApkDownload,
+} from '@/utils/appDownload'
 import { downloadIosWebClipProfile } from '@/utils/iosWebClip'
 
 definePage({
@@ -21,19 +26,21 @@ definePage({
 })
 
 const { pickText } = usePpmxLocale()
-const PPMX_ANDROID_APK_URL = 'https://pub-93b0b439f98b49c4ba1db81844583907.r2.dev/PPMX.apk'
+const androidApkUrl = ref(DEFAULT_ANDROID_APK_URL)
 const downloadQrDataUrl = ref('')
 const downloadQrError = ref(false)
 
-function downloadApp() {
-  window.location.href = PPMX_ANDROID_APK_URL
+async function downloadApp() {
+  await triggerAndroidApkDownload(androidApkUrl.value)
 }
 
 async function renderDownloadQr() {
   downloadQrError.value = false
 
   try {
-    downloadQrDataUrl.value = await QRCode.toDataURL(PPMX_ANDROID_APK_URL, {
+    const apkUrl = await fetchAndroidApkUrl()
+    androidApkUrl.value = apkUrl
+    downloadQrDataUrl.value = await QRCode.toDataURL(apkUrl, {
       errorCorrectionLevel: 'M',
       margin: 2,
       scale: 8,

@@ -18,17 +18,17 @@ const { pickText } = usePpmxLocale()
 
 const unlockText = {
   title: {
-    es: '¡Deposita para desbloquear los juegos!',
-    en: 'Deposit to unlock the games!',
-    zh: '充值即可解锁游戏！',
+    es: '¡Descarga el APK para jugar!',
+    en: 'Download the APK to play!',
+    zh: '下载 APK 即可解锁游戏！',
   },
   sub: {
-    es: '¡Tu recompensa de juego exclusiva! ¡Actívala al instante después de depositar!',
-    en: 'Your exclusive game reward! Activate it instantly after depositing!',
-    zh: '专属游戏奖励，充值后立即激活！',
+    es: 'Instala la App oficial de PP.MX para entrar a todos los juegos con acceso más rápido y estable.',
+    en: 'Install the official PP.MX App to enter all games with faster and smoother access.',
+    zh: '安装 PP.MX 官方客户端，立即解锁全部游戏，体验更流畅！',
   },
-  go: { es: 'Activar ahora', en: 'Activate now', zh: '立即激活' },
-  no: { es: 'Rechazar cruelmente', en: 'Reject cruelly', zh: '狠心拒绝' },
+  go: { es: 'Descargar APK', en: 'Download APK', zh: '立即下载 APK' },
+  no: { es: 'Más tarde', en: 'Maybe later', zh: '暂不下载' },
 } satisfies Record<string, LocalizedText>
 
 function reject() {
@@ -57,8 +57,8 @@ function activate() {
         <span class="ppmx-unlock-glow" />
         <div class="ppmx-unlock-body">
           <div class="ppmx-unlock-hero">
-            <span class="ppmx-unlock-coin"><i class="fa-solid fa-gift" /></span>
-            <span class="ppmx-unlock-lock"><i class="fa-solid fa-lock" /></span>
+            <span class="ppmx-unlock-coin"><i class="fa-solid fa-mobile-screen-button" /></span>
+            <span class="ppmx-unlock-lock"><i class="fa-solid fa-download" /></span>
             <span class="ppmx-unlock-spark s1" />
             <span class="ppmx-unlock-spark s2" />
             <span class="ppmx-unlock-spark s3" />
@@ -67,7 +67,7 @@ function activate() {
           <p class="ppmx-unlock-sub">{{ pickText(unlockText.sub) }}</p>
           <div class="ppmx-unlock-actions">
             <button class="ppmx-unlock-btn ppmx-unlock-btn--go" type="button" @click="activate">
-              <i class="fa-solid fa-bolt" />
+              <i class="fa-solid fa-download" />
               <span>{{ pickText(unlockText.go) }}</span>
             </button>
             <button class="ppmx-unlock-btn ppmx-unlock-btn--no" type="button" @click="reject">

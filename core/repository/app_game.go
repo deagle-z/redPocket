@@ -285,6 +285,56 @@ func UpsertAppGameByThirdID(db *gorm.DB, req pojo.AppGameSet) (created bool, err
 	return true, db.Create(&entity).Error
 }
 
+// UpsertGSCAppGame creates missing GSC games and compares/updates image URLs
+// (horizontal_image, game_icon) on existing records without overwriting admin-owned fields.
+func UpsertGSCAppGame(db *gorm.DB, req pojo.AppGameSet) (created bool, updated bool, err error) {
+	if req.PlatformCode == nil {
+		return false, false, errors.New("platform_code_required")
+	}
+	if req.ThirdGameID == nil {
+		return false, false, errors.New("third_game_id_required")
+	}
+	platformCode := strings.ToLower(strings.TrimSpace(*req.PlatformCode))
+	thirdGameID := strings.TrimSpace(*req.ThirdGameID)
+	if platformCode == "" {
+		return false, false, errors.New("platform_code_required")
+	}
+	if thirdGameID == "" {
+		return false, false, errors.New("third_game_id_required")
+	}
+
+	var entity pojo.AppGame
+	err = db.Where("LOWER(platform_code) = ? AND third_game_id = ?", platformCode, thirdGameID).First(&entity).Error
+	if errors.Is(err, gorm.ErrRecordNotFound) {
+		req.PlatformCode = &platformCode
+		req.ThirdGameID = &thirdGameID
+		created, err = UpsertAppGameByThirdID(db, req)
+		return created, false, err
+	}
+	if err != nil {
+		return false, false, err
+	}
+
+	updates := map[string]any{}
+	if newHorizontalImage := strings.TrimSpace(valueString(req.HorizontalImage)); newHorizontalImage != "" &&
+		strings.TrimSpace(valueString(entity.HorizontalImage)) != newHorizontalImage {
+		updates["horizontal_image"] = newHorizontalImage
+	}
+	if newGameIcon := strings.TrimSpace(valueString(req.GameIcon)); newGameIcon != "" &&
+		strings.TrimSpace(valueString(entity.GameIcon)) != newGameIcon {
+		updates["game_icon"] = newGameIcon
+	}
+	if len(updates) == 0 {
+		return false, false, nil
+	}
+
+	updates["update_time"] = time.Now()
+	if err := db.Model(&pojo.AppGame{}).Where("game_id = ?", entity.GameID).Updates(updates).Error; err != nil {
+		return false, false, err
+	}
+	return false, true, nil
+}
+
 // UpsertGGRAppGame identifies GGR games by provider and game code because game
 // codes are not guaranteed to be unique across providers. Remote-owned fields
 // are refreshed while admin-owned display fields remain untouched.

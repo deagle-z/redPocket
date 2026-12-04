@@ -18,7 +18,6 @@ import (
 )
 
 const hgGameAssetDomain = "https://hgapi.com"
-const appGameLaunchMinimumRechargeAmount = 50.0
 const ggrGameSyncLockTTL = 10 * time.Minute
 
 // GetAppGames godoc
@@ -194,14 +193,6 @@ func LaunchAppGame(ctx *gin.Context) {
 		utils.ErrorBack(ctx, "player disabled")
 		return
 	}
-	rebateTransferred := false
-	if tgUser.RechargeAmount < appGameLaunchMinimumRechargeAmount {
-		rebateTransferred = repository.GetUserRechargeCount(db, userID).RebateTransferred
-	}
-	if !canLaunchAppGame(tgUser.RechargeAmount, rebateTransferred) {
-		utils.ErrorBack(ctx, "game_recharge_required")
-		return
-	}
 
 	appGame, err := repository.GetEnabledAppGameByID(db, req.GameID)
 	if err != nil {
@@ -249,14 +240,6 @@ func LaunchGSCSportGame(ctx *gin.Context) {
 	}
 	if tgUser.Status != 1 {
 		utils.ErrorBack(ctx, "player disabled")
-		return
-	}
-	rebateTransferred := false
-	if tgUser.RechargeAmount < appGameLaunchMinimumRechargeAmount {
-		rebateTransferred = repository.GetUserRechargeCount(db, userID).RebateTransferred
-	}
-	if !canLaunchAppGame(tgUser.RechargeAmount, rebateTransferred) {
-		utils.ErrorBack(ctx, "game_recharge_required")
 		return
 	}
 
@@ -369,14 +352,6 @@ func shouldLaunchWithGGRClient(platformCode string) bool {
 	return strings.EqualFold(strings.TrimSpace(platformCode), "ggr")
 }
 
-func canLaunchAppGame(rechargeAmount float64, rebateTransferred bool) bool {
-	return rechargeAmountAtLeastMinimum(rechargeAmount) || rebateTransferred
-}
-
-func rechargeAmountAtLeastMinimum(rechargeAmount float64) bool {
-	return rechargeAmount >= appGameLaunchMinimumRechargeAmount
-}
-
 func shouldLaunchWithHGClient(platformCode string) bool {
 	platformCode = strings.ToLower(strings.TrimSpace(platformCode))
 	return platformCode == "" || platformCode == "hg"
@@ -421,10 +396,13 @@ func SyncAppGames(ctx *gin.Context) {
 		return
 	}
 	if err != nil {
+		log.Printf("[app_game_sync] failed platform=%s language=%s err=%v", platformCode, language, err)
 		utils.ErrorBack(ctx, err.Error())
 		return
 	}
 
+	log.Printf("[app_game_sync] completed platform=%s language=%s total=%d created=%d updated=%d skipped=%d",
+		platformCode, language, result.Total, result.Created, result.Updated, result.Skipped)
 	utils.SuccessObjBack(ctx, result)
 }
 
@@ -881,13 +859,16 @@ func syncGSCAppGames(db *gorm.DB, platformCode string) (pojo.AppGameSyncResp, er
 			}
 			seenThirdGameIDs[thirdGameIDKey] = struct{}{}
 
-			created, err := repository.UpsertAppGameByThirdID(tx, buildAppGameSetFromGSCProviderGame(platformCode, i+1, item, cfg.CategoryMap))
+			created, updated, err := repository.UpsertGSCAppGame(tx, buildAppGameSetFromGSCProviderGame(platformCode, i+1, item, cfg.CategoryMap))
 			if err != nil {
 				return err
 			}
-			if created {
+			switch {
+			case created:
 				result.Created++
-			} else {
+			case updated:
+				result.Updated++
+			default:
 				result.Skipped++
 			}
 		}

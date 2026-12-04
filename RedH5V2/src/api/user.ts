@@ -955,3 +955,16 @@ export function deleteWithdrawAccount(id: number) {
 export function setDefaultWithdrawAccount(id: number) {
   return post<string>(`/v1/app/withdrawAccount/${id}/setDefault`, {})
 }
+
+export interface AppSysConfigResp {
+  id?: number
+  configKey: string
+  configValue: string
+  configDesc?: string
+}
+
+export function getAppSysConfig(key: string) {
+  return get<AppSysConfigResp>(`/v1/app/config/${encodeURIComponent(key)}`, {
+    meta: { showError: false },
+  })
+}

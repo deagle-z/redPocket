@@ -36,6 +36,7 @@ import PpmxNoticeBar from './components/PpmxNoticeBar.vue'
 import PpmxPageChrome from './components/PpmxPageChrome.vue'
 import PpmxTrustSection from './components/PpmxTrustSection.vue'
 import PpmxUnlockModal from '@/components/PpmxUnlockModal.vue'
+import { triggerAndroidApkDownload } from '@/utils/appDownload'
 
 const route = useRoute()
 const router = useRouter()
@@ -417,7 +418,7 @@ async function openGame(game: PpmxGame) {
 }
 
 function onUnlockActivate() {
-  void router.push('/recharge')
+  void triggerAndroidApkDownload()
 }
 
 function stopHeroAuto() {
